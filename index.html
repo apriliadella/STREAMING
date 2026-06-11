@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ Kawaii Multi-Stream Alarm ✨</title>
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIk15IFN0cmVhbSBBbGFybSIsCiAgInNob3J0X25hbWUiOiAiU3RyZWFtQWxhcm0iLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmGFbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiI0YwRjhGRiIsCiAgInRoZW1lX2NvbG9yIjogIiNGRjZCNkIiCn0=">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #FFF0F5 0%, #E6F2FF 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 15px; }
+        .app-container { width: 100%; max-width: 400px; background: #FFFFFF; border-radius: 32px; box-shadow: 0 15px 35px rgba(174, 214, 241, 0.4); border: 4px solid #FFD1DC; padding: 20px; }
+        .app-header { text-align: center; margin-bottom: 20px; }
+        .app-header h1 { font-size: 24px; color: #FF6B6B; font-weight: 800; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 700; color: #4A5568; margin-bottom: 4px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 2px solid #E2E8F0; border-radius: 12px; font-size: 14px; outline: none; background-color: #F8FAFC; }
+        .form-group input:focus, .form-group select:focus { border-color: #4D96FF; background-color: #FFFFFF; }
+        .btn-submit { width: 100%; background: linear-gradient(135deg, #FFD93D 0%, #FFB800 100%); color: #5D4037; font-size: 15px; font-weight: 700; padding: 12px; border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 5px 12px rgba(255, 217, 61, 0.4); margin-bottom: 15px; }
+        .divider { height: 2px; background: #EDF2F7; margin: 15px 0; }
+        .preview-section h2 { font-size: 14px; color: #718096; margin-bottom: 10px; text-transform: uppercase; }
+        
+        /* Wadah List Jadwal yang Bisa Ditumpuk */
+        .list-container { display: flex; flex-direction: vertical; gap: 10px; max-height: 250px; overflow-y: auto; padding-right: 5px; flex-wrap: wrap; width: 100%; }
+        .schedule-card { width: 100%; background: linear-gradient(135deg, #EBF8FF 0%, #E1EFFE 100%); border-left: 6px solid #4D96FF; border-radius: 14px; padding: 12px; position: relative; box-shadow: 0 3px 6px rgba(0,0,0,0.05); }
+        .card-title { font-size: 16px; font-weight: 700; color: #2B6CB0; margin-bottom: 3px; }
+        .card-details { font-size: 12px; color: #4A5568; line-height: 1.4; }
+        .btn-delete { position: absolute; top: 10px; right: 10px; background: #FF8B8B; color: white; border: none; border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+        
+        /* Modal Overlay Saat Alarm Bunyi */
+        .alarm-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,107,107,0.95); z-index: 999; justify-content: center; align-items: center; flex-direction: column; color: white; text-align: center; padding: 20px; }
+        .alarm-overlay h2 { font-size: 32px; margin-bottom: 10px; animation: bounce 0.5s infinite alternate; }
+        .btn-stop { background: white; color: #FF6B6B; padding: 12px 30px; border: none; border-radius: 25px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        @keyframes bounce { from { transform: scale(1); } to { transform: scale(1.1); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container" onclick="aktifkanAudioContext()">
+    <div class="app-header">
+        <h1>🚨 Jadwal Streaming 🚨</h1>
+        <p>Tumpuk jadwal & pilih nada sesukamu!</p>
+    </div>
+
+    <!-- Form Input Fleksibel -->
+    <div class="form-group">
+        <label>🎮 JUDUL STREAM / GAME</label>
+        <input type="text" id="titleInput" placeholder="Contoh: Mabar Valorant">
+    </div>
+    <div class="form-group">
+        <label>📅 PILIH TANGGAL</label>
+        <input type="date" id="dateInput">
+    </div>
+    <div class="form-group">
+        <label>⏰ PILIH JAM MULAI</label>
+        <input type="time" id="timeInput">
+    </div>
+    <div class="form-group">
+        <label>🎵 PILIH NADA ALARM</label>
+        <select id="soundSelect">
+            <option value="ceria">✨ Nada Ceria (Beep Cepat)</option>
+            <option value="heboh">🚨 Nada Heboh (Sirine Alarm)</option>
+            <option value="santai">💤 Nada Santai (Gong Lembut)</option>
+        </select>
+    </div>
+
+    <button class="btn-submit" onclick="tambahJadwal()">Tambahkan Jadwal! 🚀</button>
+
+    <div class="divider"></div>
+
+    <!-- Area Tumpukan Jadwal -->
+    <div class="preview-section">
+        <h2>Daftar Jadwal Aktif:</h2>
+        <div id="listContainer" class="list-container">
+            <p id="emptyText" style="text-align:center; color:#A0AEC0; font-style:italic; font-size: 13px; width:100%;">Belum ada tumpukan jadwal... 🦥</p>
+        </div>
+    </div>
+</div>
+
+<!-- Overlay Layar Penuh Saat Alarm Menyala -->
+<div id="alarmOverlay" class="alarm-overlay">
+    <h2 id="alarmTitle">🎮 WAKTUNYA LIVE STREAM!</h2>
+    <p id="alarmTimeText">Jamnya sudah pas nih, buruan buka OBS!</p>
+    <button class="btn-stop" onclick="matikanAlarm()">MATIKAN ALARM 📴</button>
+</div>
+
+<script>
+    document.getElementById('dateInput').valueAsDate = new Date();
+    
+    let daftarJadwal = [];
+    let audioCtx = null;
+    let alarmInterval = null;
+    let isPlaying = false;
+
+    // Supaya browser dapet izin audio, ketuk area mana saja di aplikasi
+    function aktifkanAudioContext() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function tambahJadwal() {
+        aktifkanAudioContext();
+        const title = document.getElementById('titleInput').value;
+        const dateVal = document.getElementById('dateInput').value;
+        const timeVal = document.getElementById('timeInput').value;
+        const sound = document.getElementById('soundSelect').value;
+
+        if (!title.trim() || !dateVal || !timeVal) {
+            alert("Isi datanya yang lengkap dulu ya! 📣");
+            return;
+        }
+
+        const targetWaktu = new Date(`${dateVal}T${timeVal}:00`);
+        const idUnik = Date.now(); // Bikin ID unik untuk tiap jadwal agar bisa dihapus
+
+        // Memasukkan jadwal baru ke dalam array (bisa ditumpuk banyak)
+        daftarJadwal.push({
+            id: idUnik,
+            title: title,
+            waktu: targetWaktu,
+            timeStr: timeVal,
+            dateStr: dateVal,
+            sound: sound
+        });
+
+        document.getElementById('titleInput').value = ''; // Reset form judul biar bisa ketik jadwal lain
+        updateTampilanList();
+        mulaiPantauWaktu();
+    }
+
+    function deleteJadwal(id) {
+        daftarJadwal = daftarJadwal.filter(item => item.id !== id);
+        updateTampilanList();
+    }
+
+    function updateTampilanList() {
+        const container = document.getElementById('listContainer');
+        if (daftarJadwal.length === 0) {
+            container.innerHTML = '<p id="emptyText" style="text-align:center; color:#A0AEC0; font-style:italic; font-size: 13px; width:100%;">Belum ada tumpukan jadwal... 🦥</p>';
+            return;
+        }
+
+        container.innerHTML = '';
+        daftarJadwal.forEach(item => {
+            const opsi = { weekday: 'short', day: 'numeric', month: 'short' };
+            const tglCantik = new Date(item.dateStr).toLocaleDateString('id-ID', opsi);
+            
+            container.innerHTML += `
+                <div class="schedule-card">
+                    <button class="btn-delete" onclick="deleteJadwal(${item.id})">Hapus</button>
+                    <div class="card-title">🎮 ${item.title}</div>
+                    <div class="card-details">
+                        📅 ${tglCantik} | ⏰ <b>${item.timeStr} WIB</b> <br>
+                        🎵 Nada: <span style="text-transform:capitalize;">${item.sound}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function mulaiPantauWaktu() {
+        if (alarmInterval) clearInterval(alarmInterval);
+        
+        alarmInterval = setInterval(() => {
+            const sekarang = new Date();
+            
+            daftarJadwal.forEach((jadwal, index) => {
+                // Cari apakah ada jadwal yang jamnya pas detik ini
+                if (sekarang >= jadwal.waktu) {
+                    nyalakanAlarmVisual(jadwal);
+                    mainkanSuaraKustom(jadwal.sound);
+                    daftarJadwal.splice(index, 1); // Hapus jadwal yang sudah bunyi dari tumpukan
+                    updateTampilanList();
+                }
+            });
+        }, 1000);
+    }
+
+    // === SISTEM GENERATOR NADA ALARM KUSTOM ===
+    function mainkanSuaraKustom(tipeNada) {
+        if (isPlaying) return;
+        isPlaying = true;
+        
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (tipeNada === 'ceria') {
+            // Nada Ceria: Beep putus-putus cepat
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // Nada D5
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            
+            // Efek beep putus-putus
+            let timer = 0;
+            for(let i=0; i<30; i++) {
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime + timer);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime + timer + 0.15);
+                timer += 0.3;
+            }
+        } else if (tipeNada === 'heboh') {
+            // Nada Heboh: Sirine naik turun kencang
+            osc.type = 'sawtooth';
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            for(let i=0; i<20; i++) {
+                osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + (i * 0.5));
+                osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + (i * 0.5) + 0.25);
+            }
+        } else {
+            // Nada Santai: Frekuensi rendah seperti suara gong meditasi
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, audioCtx.currentTime); // Nada A3 rendah
+            gain.gain.setValueAtTime(0.6, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 8); // Berdengung lama lalu hilang
+        }
+
+        osc.start();
+        window.currentOsc = osc; // Simpan reference untuk dimatikan nanti
+    }
+
+    function nyalakanAlarmVisual(jadwal) {
+        document.getElementById('alarmTitle').innerText = `🚨 WAKTUNYA LIVE: ${jadwal.title.toUpperCase()}! 🚨`;
+        document.getElementById('alarmTimeText').innerText = `Jadwal jam ${jadwal.timeStr} WIB kamu sudah tiba. Let's Go Streaming!`;
+        document.getElementById('alarmOverlay').style.display = 'flex';
+    }
+
+    function matikanAlarm() {
+        if (window.currentOsc) {
+            try { window.currentOsc.stop(); } catch(e){}
+        }
+        isPlaying = false;
+        document.getElementById('alarmOverlay').style.display = 'none';
+    }
+</script>
+</body>
+</html>
